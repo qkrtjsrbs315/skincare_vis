@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew.bat :app:assembleDebug --no-daemon)",
+      "Bash(unzip -l \"app/build/intermediates/apk/debug/app-debug.apk\")",
+      "Bash(unzip -v \"app/build/intermediates/apk/debug/app-debug.apk\")",
+      "PowerShell(Test-Path *)",
+      "PowerShell(Add-Type -AssemblyName System.IO.Compression; Add-Type -AssemblyName System.IO.Compression.FileSystem; $aar = \"C:\\\\Users\\\\insilicox_dev\\\\.gradle\\\\caches\\\\modules-2\\\\files-2.1\\\\org.pytorch\\\\pytorch_android_lite\\\\2.1.0\\\\1fdc3a6cd7a10b58cdc2f8c3b0b233354b225580\\\\pytorch_android_lite-2.1.0.aar\"; $z = [System.IO.Compression.ZipFile]::OpenRead\\($aar\\); $classesEntry = $z.Entries | Where-Object { $_.FullName -eq \"classes.jar\" }; $ms = New-Object System.IO.MemoryStream; $s = $classesEntry.Open\\(\\); $s.CopyTo\\($ms\\); $s.Dispose\\(\\); $ms.Position = 0; $jar = New-Object System.IO.Compression.ZipArchive\\($ms, [System.IO.Compression.ZipArchiveMode]::Read\\); $jar.Entries | ForEach-Object { $_.FullName } | Sort-Object; $jar.Dispose\\(\\); $z.Dispose\\(\\))",
+      "PowerShell($apk = \"C:\\\\Users\\\\insilicox_dev\\\\AndroidStudioProjects\\\\prototypemodel\\\\app\\\\build\\\\intermediates\\\\apk\\\\debug\\\\app-debug.apk\"; Add-Type -AssemblyName System.IO.Compression; Add-Type -AssemblyName System.IO.Compression.FileSystem; $z = [System.IO.Compression.ZipFile]::OpenRead\\($apk\\); $e = $z.Entries | Where-Object { $_.FullName -eq \"assets/aging.ptl\" }; if \\($e\\) { \"FullName            : $\\($e.FullName\\)\"; \"Length \\(uncompressed\\): $\\($e.Length\\)\"; \"CompressedLength    : $\\($e.CompressedLength\\)\"; \"Stored \\(== uncompr.\\): $\\($e.Length -eq $e.CompressedLength\\)\"; $s = $e.Open\\(\\); $br = New-Object System.IO.BinaryReader\\($s\\); $head = $br.ReadBytes\\(4\\); $br.Dispose\\(\\); $s.Dispose\\(\\); \"First 4 bytes hex   : $\\([System.BitConverter]::ToString\\($head\\)\\)\" } else { \"assets/aging.ptl NOT FOUND in APK\" }; $z.Dispose\\(\\))",
+      "PowerShell(Get-Item *)",
+      "Bash(xxd)",
+      "Read(//c/Users/insilicox_dev/AndroidStudioProjects/prototypemodel/**)",
+      "Bash(./gradlew.bat :app:compileDebugKotlin)",
+      "Bash(dir C:Usersinsilicox_devAndroidStudioProjectsprototypemodelappsrcmainjavacomexampleprototypemodel *)",
+      "Bash(rm -f __TRACKED_VAR__/ic_launcher.webp __TRACKED_VAR__/ic_launcher_round.webp)",
+      "Bash(cp ../assets/skincare_icon_256.png __TRACKED_VAR__/ic_launcher.png)",
+      "Bash(cp ../assets/skincare_icon_256.png __TRACKED_VAR__/ic_launcher_round.png)",
+      "Bash(./gradlew :app:assembleDebug --console=plain -q)",
+      "Bash(./gradlew :app:assembleDebug)",
+      "Bash(./gradlew :app:compileDebugKotlin --rerun-tasks)",
+      "Bash(./gradlew :app:assembleDebug --rerun-tasks)",
+      "mcp__ide__getDiagnostics",
+      "Bash(./gradlew :app:clean :app:assembleDebug)",
+      "Read(//c/tmp/**)",
+      "Bash(unzip -p 'C:\\\\Users\\\\insilicox_dev\\\\AndroidStudioProjects\\\\prototypemodel\\\\app\\\\build\\\\intermediates\\\\compile_and_runtime_r_class_jar\\\\debug\\\\processDebugResources\\\\R.jar' 'com/example/prototypemodel/R$id.class')",
+      "Bash(./gradlew :app:compileDebugKotlin)",
+      "Bash(magick -version)",
+      "Bash(python *)",
+      "Bash(./gradlew.bat assembleDebug --console=plain)",
+      "PowerShell(Get-ChildItem -Path \"C:\\\\Users\\\\insilicox_dev\\\\AndroidStudioProjects\\\\prototypemodel\\\\app\\\\src\\\\main\\\\assets\" -Recurse -File | Select-Object FullName, @{Name=\"SizeMB\";Expression={[math]::Round\\($_.Length / 1MB, 2\\)}} | Sort-Object SizeMB -Descending | Format-Table -AutoSize)",
+      "PowerShell(Get-ChildItem -Path \"C:\\\\Users\\\\insilicox_dev\\\\AndroidStudioProjects\\\\prototypemodel\" -Recurse -Directory | Select-Object -First 30 | ForEach-Object { $_.FullName })",
+      "Bash(grep -E \"\\\\.kt$\")",
+      "PowerShell(.\\\\gradlew.bat :app:compileV1DebugKotlin --console=plain 2>&1 | Select-Object -Last 60)",
+      "PowerShell(.\\\\gradlew.bat :app:compileV1DebugKotlin --console=plain 2>&1 | Select-Object -Last 25)",
+      "PowerShell(.\\\\gradlew.bat :app:compileV1DebugKotlin --console=plain 2>&1 | Select-Object -Last 15)",
+      "PowerShell(.\\\\gradlew.bat :app:compileV1DebugKotlin --console=plain 2>&1 | Select-Object -Last 12)",
+      "WebSearch",
+      "Bash(./gradlew :app:compileV2DebugKotlin --offline -q)"
+    ]
+  }
+}

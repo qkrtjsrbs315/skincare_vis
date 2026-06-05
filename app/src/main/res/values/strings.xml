@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_tagline">당신의 피부를 위한 스마트 케어</string>
+    <string name="back">Back</string>
+    <string name="analysis_result">Analysis Result</string>
+    <string name="home_greeting">안녕하세요 👋</string>
+    <string name="home_subtitle">오늘의 피부 상태를 확인해 보세요</string>
+    <string name="action_skin_analysis">피부 분석</string>
+    <string name="action_skin_analysis_sub">얼굴을 촬영해 피부 상태를 분석</string>
+    <string name="action_object_detection">오브젝트 감지</string>
+    <string name="action_object_detection_sub">실시간 객체 인식</string>
+    <string name="action_aging">에이징 시뮬레이션</string>
+    <string name="action_aging_sub">10년 후 모습을 미리 보기</string>
+    <string name="action_settings">설정</string>
+    <string name="action_settings_sub">앱 환경 설정</string>
+    <string name="status_connected">기기 연결됨</string>
+    <string name="status_disconnected">기기 미연결</string>
+</resources>

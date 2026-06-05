@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary (Skincare Pink / Coral) -->
+    <color name="primary_color">#F48FB1</color>
+    <color name="primary_dark">#C2185B</color>
+    <color name="primary_light">#FCE4EC</color>
+    <color name="accent_color">#FF8A95</color>
+    <color name="accent_soft">#FFD3D8</color>
+
+    <!-- Brand gradient stops -->
+    <color name="brand_gradient_start">#FFF1F4</color>
+    <color name="brand_gradient_mid">#FFE0E6</color>
+    <color name="brand_gradient_end">#FFB6C1</color>
+
+    <!-- Text Colors -->
+    <color name="text_dark">#2A2A2A</color>
+    <color name="text_medium">#6B6B6B</color>
+    <color name="text_light">#A0A0A0</color>
+    <color name="text_on_primary">#FFFFFF</color>
+    <color name="button_text">#FFFFFF</color>
+
+    <!-- Background Colors -->
+    <color name="background_light">#FFF8F9</color>
+    <color name="background_white">#FFFFFF</color>
+    <color name="card_background">#FFFFFF</color>
+    <color name="card_shadow">#1A000000</color>
+
+    <!-- Status Colors -->
+    <color name="status_connected">#52C41A</color>
+    <color name="status_disconnected">#FF4D4F</color>
+    <color name="status_pending">#FAAD14</color>
+
+    <!-- Divider and Border Colors -->
+    <color name="divider_color">#F1E1E5</color>
+    <color name="border_color">#F5D6DC</color>
+
+    <!-- Tile/feature accents -->
+    <color name="tile_pink">#FFE0E6</color>
+    <color name="tile_peach">#FFE4D6</color>
+    <color name="tile_lavender">#EDE3F7</color>
+    <color name="tile_mint">#DDF3E4</color>
+    <color name="tile_pink_dark">#F48FB1</color>
+    <color name="tile_peach_dark">#FFB088</color>
+    <color name="tile_lavender_dark">#B39DDB</color>
+    <color name="tile_mint_dark">#81C784</color>
+</resources>
