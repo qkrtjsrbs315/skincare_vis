@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>피부 트러블 생성 구현 문서</title>
+<style>
+  @page {
+    size: A4;
+    margin: 20mm 16mm 18mm 16mm;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+    color: #1f2933;
+    font-size: 10.5pt;
+    line-height: 1.6;
+    margin: 0;
+  }
+  code, pre, .mono { font-family: "Consolas", "D2Coding", "Courier New", monospace; }
+
+  /* ---- Cover ---- */
+  .cover {
+    height: 247mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    page-break-after: always;
+    background: linear-gradient(135deg, #0f2a43 0%, #1d6fa5 55%, #2aa6c4 100%);
+    color: #fff;
+    margin: -20mm -16mm 0 -16mm;
+    padding: 0 22mm;
+  }
+  .cover .kicker { font-size: 12pt; letter-spacing: 4px; opacity: .85; text-transform: uppercase; }
+  .cover h1 { font-size: 30pt; margin: 14px 0 6px; line-height: 1.25; }
+  .cover h2 { font-size: 15pt; font-weight: 400; opacity: .9; margin: 0 0 40px; }
+  .cover .meta { font-size: 10.5pt; opacity: .9; line-height: 1.9; border-top: 1px solid rgba(255,255,255,.35); padding-top: 18px; width: 70%; }
+  .cover .tag {
+    display: inline-block; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3);
+    border-radius: 20px; padding: 3px 12px; font-size: 9pt; margin: 2px 4px 2px 0;
+  }
+
+  h2 {
+    font-size: 16pt; color: #0f2a43; border-bottom: 3px solid #2aa6c4;
+    padding-bottom: 6px; margin: 30px 0 14px; page-break-after: avoid;
+  }
+  h2 .num { color: #2aa6c4; margin-right: 8px; }
+  h3 { font-size: 12.5pt; color: #1d6fa5; margin: 22px 0 8px; page-break-after: avoid; }
+  h4 { font-size: 11pt; color: #334e68; margin: 16px 0 6px; page-break-after: avoid; }
+  p { margin: 7px 0; }
+  ul, ol { margin: 7px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  a { color: #1d6fa5; text-decoration: none; }
+
+  .section { page-break-before: always; }
+
+  pre {
+    background: #0f2033; color: #e6edf3; border-radius: 7px; padding: 12px 14px;
+    font-size: 8.7pt; line-height: 1.5; overflow-x: auto; white-space: pre-wrap;
+    page-break-inside: avoid; margin: 10px 0;
+  }
+  pre .c { color: #7d8ea3; }       /* comment */
+  pre .k { color: #ff9e64; }       /* keyword */
+  pre .s { color: #9ece6a; }       /* string */
+  pre .n { color: #7dcfff; }       /* number/const */
+  p code, li code, td code {
+    background: #eef3f7; color: #0b4a6f; border-radius: 4px; padding: 1px 5px; font-size: 9pt;
+  }
+  .file { color: #6b7a8d; font-size: 8.6pt; font-family: "Consolas", monospace; }
+
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 9.3pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #cdd7e1; padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #e8f1f7; color: #0f2a43; }
+  tr:nth-child(even) td { background: #f6f9fb; }
+
+  .note {
+    background: #fff8e6; border-left: 4px solid #f0ab3c; padding: 10px 14px; border-radius: 4px;
+    margin: 12px 0; font-size: 9.6pt; page-break-inside: avoid;
+  }
+  .note b { color: #9a6a00; }
+  .info {
+    background: #eef6fb; border-left: 4px solid #2aa6c4; padding: 10px 14px; border-radius: 4px;
+    margin: 12px 0; font-size: 9.6pt; page-break-inside: avoid;
+  }
+
+  /* ---- pipeline diagram ---- */
+  .flow { margin: 14px 0; page-break-inside: avoid; }
+  .fbox {
+    border: 1.5px solid #1d6fa5; background: #f2f8fc; border-radius: 8px;
+    padding: 8px 12px; margin: 0 auto; width: 82%; text-align: center; font-size: 9.4pt;
+  }
+  .fbox .t { font-weight: 700; color: #0f2a43; }
+  .fbox .d { color: #52606d; font-size: 8.6pt; }
+  .farrow { text-align: center; color: #2aa6c4; font-size: 14pt; line-height: 1; margin: 3px 0; }
+  .split { display: flex; gap: 10px; margin: 0; }
+  .split .fbox { width: 50%; }
+  .fbox.left { border-color: #c2541d; background: #fcf3ee; }
+  .fbox.right { border-color: #1a8a5a; background: #eef9f2; }
+
+  .toc ol { list-style: none; padding-left: 0; counter-reset: toc; }
+  .toc li { margin: 6px 0; padding-left: 0; counter-increment: toc; font-size: 10.5pt; }
+  .toc li::before { content: counter(toc) ". "; color: #2aa6c4; font-weight: 700; }
+  .toc .sub { padding-left: 22px; font-size: 9.5pt; color: #52606d; }
+  .toc .sub::before { content: ""; }
+
+  .small { font-size: 9pt; color: #6b7a8d; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:8.3pt; font-weight:700; }
+  .pill.proc { background:#e4f3ea; color:#1a8a5a; }
+  .pill.aging { background:#fdebe0; color:#c2541d; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<div class="cover">
+  <div class="kicker">Technical Implementation Note</div>
+  <h1>피부 트러블 생성(Trouble Simulation)<br>구현 문서</h1>
+  <h2>절차적(Procedural) 피부 시뮬레이션 파이프라인 · 노화 이미지 생성 제외</h2>
+  <div>
+    <span class="tag">Melanin</span><span class="tag">Sebum</span><span class="tag">Sensitivity</span>
+    <span class="tag">Pore &amp; Acne</span><span class="tag">Moisture</span><span class="tag">Wrinkle</span>
+  </div>
+  <div class="meta">
+    <div><b>프로젝트</b> &nbsp; prototypemodel (Android / Kotlin)</div>
+    <div><b>대상 패키지</b> &nbsp; com.example.prototypemodel.skin</div>
+    <div><b>범위</b> &nbsp; 트러블 생성 로직 전반 — SAM 노화 이미지 생성은 본 문서 범위 외</div>
+    <div><b>작성일</b> &nbsp; 2026-11-13</div>
+  </div>
+</div>
+
+<!-- ============ TOC ============ -->
+<h2><span class="num">0</span>목차</h2>
+<div class="toc">
+<ol>
+  <li>개요와 문서 범위</li>
+  <li>트러블 타입 정의 — <code>SkinType</code>와 두 계열</li>
+  <li>전체 파이프라인에서 트러블이 생성되는 위치</li>
+  <li>절차적 생성 공통 인프라 (이미징 · 마스크 · 피처 컨텍스트)</li>
+  <li>트러블별 상세 구현
+    <div class="sub">5.1 Melanin · 5.2 Sebum · 5.3 Sensitivity · 5.4 Pore &amp; Acne · 5.5 Moisture · 5.6 Wrinkle</div>
+  </li>
+  <li>완화(Alleviation) 슬롯 생성</li>
+  <li>원본 합성 · 톤 매칭 · 배경 처리</li>
+  <li>성능 · 메모리 · 구현상 주의점</li>
+  <li>파일 구성 요약</li>
+</ol>
+</div>
+
+<!-- ============ 1 ============ -->
+<div class="section">
+<h2><span class="num">1</span>개요와 문서 범위</h2>
+
+<p>본 문서는 안드로이드 앱 <b>prototypemodel</b>의 <b>피부 트러블(피부 고민) 생성 기능</b>의 구현 방법을 정리한다.
+사용자가 촬영한 정면 얼굴 사진에 대해 선택한 피부 고민(트러블) 1종을 시각적으로 재현한 "악화(Before)" 이미지와,
+그 고민이 완화된 "완화(After)" 이미지를 생성한다.</p>
+
+<div class="info">
+<b>범위 명시.</b> SAM 기반 <b>노화 이미지 생성</b> 자체(얼굴 정렬 후 노화 모델 추론으로 나이든 얼굴을 합성하는 단계)는
+본 문서에서 다루지 않는다. 트러블 생성은 "노화가 적용된 기준 얼굴(base aged face)" 위에서 동작하므로,
+노화 단계는 <b>입력을 제공하는 선행 단계</b>로만 언급한다. 주름(Wrinkle)은 노화 모델을 추가 호출하는
+"노화 계열" 트러블이므로 §5.6에서 구조만 간략히 설명한다.</p>
+</div>
+
+<h3>1.1 화면 흐름</h3>
+<div class="flow">
+  <div class="fbox"><span class="t">MainActivity</span><div class="d">시작</div></div>
+  <div class="farrow">▼</div>
+  <div class="fbox"><span class="t">FaceCaptureActivity</span><div class="d">정면 얼굴 촬영 (얼굴 가이드 오버레이)</div></div>
+  <div class="farrow">▼</div>
+  <div class="fbox"><span class="t">SkinOptionsActivity</span><div class="d">현재 나이 입력(자유 입력) + 피부 고민 6종 중 1종 선택(단일 선택)</div></div>
+  <div class="farrow">▼</div>
+  <div class="fbox"><span class="t">AnalysisResultActivity</span><div class="d">트러블 파이프라인 실행 → 원본 / 악화 / 완화 3-up 비교 화면</div></div>
+</div>
+
+<p><span class="file">SkinOptionsActivity.kt</span> 는 미리보기, 나이 입력(<code>0~100</code> 검증), 6개의 트러블 칩(단일 선택,
+기본값 Wrinkle)을 수집한 뒤 <code>EXTRA_SKIN_TYPE</code>(=<code>SkinType.id</code>)와 <code>EXTRA_CURRENT_AGE</code>를
+<code>AnalysisResultActivity</code>로 넘긴다.</p>
+
+<pre><span class="c">// SkinOptionsActivity.kt : 칩 뷰 id → SkinType 매핑</span>
+<span class="k">private val</span> chipTypes = linkedMapOf(
+    R.id.chipMoisture    <span class="k">to</span> SkinType.MOISTURE_ELASTICITY,
+    R.id.chipWrinkle     <span class="k">to</span> SkinType.WRINKLE,
+    R.id.chipMelanin     <span class="k">to</span> SkinType.MELANIN,
+    R.id.chipSebum       <span class="k">to</span> SkinType.SEBUM,
+    R.id.chipSensitivity <span class="k">to</span> SkinType.SENSITIVITY,
+    R.id.chipPore        <span class="k">to</span> SkinType.PORE_ACNE,
+)</pre>
+
+<h3>1.2 설계 철학</h3>
+<ul>
+  <li><b>모델-프리(Model-free) 절차적 생성.</b> 색상/텍스처 계열 트러블(멜라닌·피지·민감성·모공&amp;여드름)과
+      수분(Moisture)은 추가 신경망 없이 순수 Kotlin 이미지 연산으로 생성한다. OpenCV 의존성 없이
+      Lab/HSV 변환·가우시안 블러·마스크를 직접 구현했다.</li>
+  <li><b>동일 베이스에서 분기.</b> 좌(악화)·우(완화) 두 결과는 같은 "노화 기준 얼굴"에서 갈라지므로,
+      두 이미지의 차이는 <b>오직 트러블 효과 자체</b>로 제한된다.</li>
+  <li><b>피부 톤 보존형 틴트.</b> 병변·색소는 고정 색을 찍지 않고 지역 피부의 밝기/색을 상대적으로 변형하여
+      어떤 피부색에서도 "그 사람 피부 위의 트러블"처럼 보이게 한다.</li>
+</ul>
+</div>
+
+<!-- ============ 2 ============ -->
+<div class="section">
+<h2><span class="num">2</span>트러블 타입 정의 — <code>SkinType</code>와 두 계열</h2>
+<p class="file">app/src/main/java/com/example/prototypemodel/skin/SkinType.kt</p>
+
+<p>6종 트러블은 <code>enum class SkinType</code>으로 정의되며, <code>agingDelta</code>의 유무로 <b>두 계열</b>로 나뉜다.</p>
+
+<ul>
+  <li><span class="pill aging">노화 계열</span> <code>agingDelta != null</code> — SAM 노화 모델을 추가 연수만큼 재실행한다. (Wrinkle)</li>
+  <li><span class="pill proc">색상/텍스처 계열</span> <code>agingDelta == null</code> — 노화 기준 얼굴 위에 절차적 Kotlin 코드를 적용한다.
+      (Melanin · Sebum · Sensitivity · Pore &amp; Acne) &nbsp;+ 절차적 Moisture.</li>
+</ul>
+
+<table>
+  <tr><th>칩 라벨</th><th>id</th><th>enum</th><th>계열</th><th>생성 방식</th></tr>
+  <tr><td>Moisture</td><td><code>moisture_elasticity</code></td><td>MOISTURE_ELASTICITY</td><td><span class="pill proc">절차적</span></td><td>수분·탄력 룩 (완화 슬롯 전용, 좌측은 "노화만")</td></tr>
+  <tr><td>Wrinkle</td><td><code>wrinkle</code></td><td>WRINKLE</td><td><span class="pill aging">노화</span></td><td>SAM 재실행 (<code>agingDelta=10</code>) — 범위 외</td></tr>
+  <tr><td>Melanin</td><td><code>melanin</code></td><td>MELANIN</td><td><span class="pill proc">절차적</span></td><td>Lab 색소 증가 (L↓ a↑ b↑)</td></tr>
+  <tr><td>Sebum</td><td><code>sebum</code></td><td>SEBUM</td><td><span class="pill proc">절차적</span></td><td>T-존 번들거림/광택</td></tr>
+  <tr><td>Sensitivity</td><td><code>sensitivity</code></td><td>SENSITIVITY</td><td><span class="pill proc">절차적</span></td><td>볼 홍조/민감 홍반</td></tr>
+  <tr><td>Pore &amp; Acne</td><td><code>pore_acne</code></td><td>PORE_ACNE</td><td><span class="pill proc">절차적</span></td><td>모공 노이즈 + 4종 여드름 병변</td></tr>
+</table>
+
+<pre><span class="k">enum class</span> SkinType(<span class="k">val</span> id: String, <span class="k">val</span> label: String, <span class="k">val</span> agingDelta: Float?) {
+    MOISTURE_ELASTICITY(<span class="s">"moisture_elasticity"</span>, <span class="s">"Moisture"</span>, <span class="k">null</span>),
+    WRINKLE(<span class="s">"wrinkle"</span>, <span class="s">"Wrinkle"</span>, <span class="n">10f</span>),      <span class="c">// 노화 계열</span>
+    MELANIN(<span class="s">"melanin"</span>, <span class="s">"Melanin"</span>, <span class="k">null</span>),
+    SEBUM(<span class="s">"sebum"</span>, <span class="s">"Sebum"</span>, <span class="k">null</span>),
+    SENSITIVITY(<span class="s">"sensitivity"</span>, <span class="s">"Sensitivity"</span>, <span class="k">null</span>),
+    PORE_ACNE(<span class="s">"pore_acne"</span>, <span class="s">"Pore &amp; Acne"</span>, <span class="k">null</span>);
+
+    <span class="k">val</span> isAging: Boolean <span class="k">get</span>() = agingDelta != <span class="k">null</span>
+
+    <span class="k">companion object</span> {
+        <span class="k">const val</span> BASE_DELTA = <span class="n">1f</span>   <span class="c">// 모든 트러블 이전에 적용되는 기본 노화량(년)</span>
+        <span class="k">fun</span> fromId(id: String?): SkinType? = entries.firstOrNull { it.id == id }
+    }
+}</pre>
+
+<div class="note">
+<b>주의 — 상수의 실제 값.</b> <code>BASE_DELTA</code>는 현재 코드에서 <code>1f</code>, Wrinkle의 <code>agingDelta</code>는
+<code>10f</code>이다. 소스의 KDoc 주석에는 과거 튜닝 흔적으로 "+30" 같은 설명이 남아 있으나, <b>실제 적용 값은 상수 선언을 따른다.</b>
+노화 목표 나이는 색상/텍스처 트러블의 경우 <code>currentAge + BASE_DELTA</code>로 계산된다(§3).</p>
+</div>
+</div>
+
+<!-- ============ 3 ============ -->
+<div class="section">
+<h2><span class="num">3</span>전체 파이프라인에서 트러블이 생성되는 위치</h2>
+<p class="file">AnalysisResultActivity.startAgingPipeline() · skin/SkinSimulator.kt</p>
+
+<p>트러블 생성은 코루틴(<code>Dispatchers.Default</code>) 위에서 다음 순서로 동작한다. 회색 블록(①)이 노화 생성
+단계로 <b>본 문서 범위 밖</b>이며, 이후 ②~⑤가 트러블·완화·합성이다.</p>
+
+<div class="flow">
+  <div class="fbox"><span class="t">FaceAligner.alignFace(source)</span><div class="d">얼굴 검출·FFHQ 정렬 → 256² 정렬 얼굴 (alignedFace)</div></div>
+  <div class="farrow">▼</div>
+  <div class="fbox" style="border-color:#8a9099;background:#f0f1f3;">
+    <span class="t">① SkinSimulator.ageBase(handler, aligned, age)</span>
+    <div class="d">SAM(currentAge + BASE_DELTA) → 노화 기준 얼굴 baseAged &nbsp;<b>(노화 생성 — 범위 외)</b></div>
+  </div>
+  <div class="farrow">▼ &nbsp; 분기 (동일 baseAged 공유)</div>
+  <div class="split">
+    <div class="fbox left">
+      <span class="t">② 좌측 · 악화(트러블) 슬롯</span>
+      <div class="d">Moisture → 노화만(baseAged)<br>그 외 → <b>applyTrouble(baseAged, type)</b><br>색/텍스처: 절차적 피처<br>Wrinkle: 노화 재실행</div>
+    </div>
+    <div class="fbox right">
+      <span class="t">③ 우측 · 완화 슬롯</span>
+      <div class="d">moisturize(baseAged)<br>→ CodeFormer 복원<br>→ blendFaces(baseAged, …, 0.4)</div>
+    </div>
+  </div>
+  <div class="farrow">▼</div>
+  <div class="fbox"><span class="t">④ compositeOntoOriginal(source, …)</span><div class="d">톤 매칭 → pasteBack(원본 사진 위 합성) → SelfieSegmenter 배경 흰색 치환</div></div>
+  <div class="farrow">▼</div>
+  <div class="fbox"><span class="t">⑤ 결과 표시</span><div class="d">원본(nowImage) / 악화(troubleImage) / 완화(alleviatedImage) 3-up</div></div>
+</div>
+
+<h3>3.1 좌·우 슬롯의 의미</h3>
+<table>
+  <tr><th>슬롯</th><th>필드</th><th>라벨</th><th>내용</th></tr>
+  <tr><td>원본</td><td><code>nowImage</code></td><td>-</td><td>촬영 원본</td></tr>
+  <tr><td>좌측(악화)</td><td><code>troubleImage</code></td><td>Moisture면 "노화", 그 외 "노화 · {label}"</td><td>노화 기준 얼굴 + 선택 트러블</td></tr>
+  <tr><td>우측(완화)</td><td><code>alleviatedImage</code></td><td>완화</td><td>노화 + Moisture 알고리즘 + CodeFormer (모든 트러블 공통)</td></tr>
+</table>
+
+<h3>3.2 SkinSimulator — 노화/트러블/완화 분리</h3>
+<p><code>SkinSimulator</code>는 파이프라인을 3개 함수로 쪼갠다. 트러블 생성의 진입점은 <code>applyTrouble()</code>이다.</p>
+
+<pre><span class="c">// 트러블 1종을 baseAged 위에 적용 → NEW 비트맵 반환. baseAged 는 변형/recycle 하지 않음.</span>
+<span class="k">fun</span> applyTrouble(context, handler, baseAged, aligned256, currentAge, type): Bitmap {
+    <span class="k">if</span> (type.isAging) {    <span class="c">// ── 노화 계열(Wrinkle): 범위 외 ──</span>
+        <span class="k">val</span> target = (currentAge + BASE_DELTA + type.agingDelta!!).coerceIn(<span class="n">0f</span>, <span class="n">100f</span>)
+        <span class="k">return</span> <span class="k">if</span> (handler.acceptsTargetAge) handler.ageAt(aligned256, target)
+               <span class="k">else</span> handler.age(aligned256)
+    }
+    <span class="c">// ── 색상/텍스처 계열 ──</span>
+    <span class="c">// 1) baseAged 를 원본 크롭 톤에 맞춘 COPY 생성(틴트가 paste-back 색매칭에 상쇄되지 않도록)</span>
+    <span class="k">val</span> corrected = FaceAligner.toneMatch(baseAged, aligned256)
+    <span class="c">// 2) 타입별 절차적 피처 적용</span>
+    <span class="k">val</span> feature = SkinFeature.forType(type) ?: <span class="k">return</span> corrected
+    <span class="k">val</span> out = feature.apply(context, corrected)
+    <span class="k">if</span> (out !== corrected) corrected.recycle()
+    <span class="k">return</span> out
+}</pre>
+
+<div class="info">
+<b>핵심 설계 — 톤 매칭 선행.</b> 색상/텍스처 트러블은 피처 적용 <b>전에</b> <code>FaceAligner.toneMatch()</code>(Reinhard
+색 전이)로 노화 모델의 톤 드리프트를 원본 크롭 기준으로 교정한다. 이렇게 교정된 사본 위에 틴트를 입히고, 이후
+합성 단계(§7)에서는 트러블 슬롯에 대해 색 매칭을 끄기 때문에(<code>colorReference=null</code>) 입힌 색이
+합성 과정에서 다시 상쇄되지 않는다.</p>
+</div>
+</div>
+
+<!-- ============ 4 ============ -->
+<div class="section">
+<h2><span class="num">4</span>절차적 생성 공통 인프라</h2>
+
+<p>4종 절차적 트러블과 Moisture는 세 개의 공통 모듈 위에서 동작한다.</p>
+<table>
+  <tr><th>모듈</th><th>파일</th><th>역할</th></tr>
+  <tr><td>이미징 프리미티브</td><td class="file">skin/SkinImaging.kt</td><td>Planar 픽셀 버퍼, Lab/HSV 변환, 가우시안 블러, 폴리곤/타원 마스크 래스터화</td></tr>
+  <tr><td>영역 마스크</td><td class="file">skin/LandmarkMasks.kt</td><td>MediaPipe 478 랜드마크 → 피부/볼/T-존/홍반/턱 마스크</td></tr>
+  <tr><td>피처 인터페이스</td><td class="file">skin/feature/SkinFeature.kt</td><td>SkinFeature 인터페이스 + 피처 컨텍스트 준비(prepare)</td></tr>
+</table>
+
+<h3>4.1 이미징 프리미티브 — <code>SkinImaging.kt</code></h3>
+<ul>
+  <li><b><code>Planar</code></b> — RGB를 채널 분리 <code>FloatArray</code>(값 0~255)로 보관해 벡터화 연산을 빠르게 한다.
+      <code>Planar.from(bitmap)</code> / <code>toBitmap()</code>로 비트맵과 상호 변환한다.</li>
+  <li><b><code>ColorConv</code></b> — OpenCV의 8비트 범위와 동일하게 맞춘 색공간 변환.
+      Python 레퍼런스의 채널별 상수를 그대로 쓰기 위한 것이다.
+      <ul>
+        <li>Lab: L∈[0,255], a·b∈[0,255] (+128 바이어스) — <code>rgbToLab</code> / <code>labToRgb</code></li>
+        <li>HSV: H∈[0,180], S·V∈[0,255] — <code>rgbToHsv</code> / <code>hsvToRgb</code></li>
+      </ul></li>
+  <li><b><code>gaussianBlur</code></b> — 분리형(separable) 가우시안 블러, 엣지 클램프. <code>cv2.GaussianBlur</code> 근사.</li>
+  <li><b><code>fillPolygonMask</code> / <code>fillEllipseMask</code></b> — 폴리곤/타원을 [0,1] 마스크로 래스터화(옵션 블러).
+      Canvas 안티앨리어스를 사용해 소프트 경계를 얻는다.</li>
+  <li><b><code>luminance(r,g,b)</code></b> — Rec.709 가중치 휘도.</li>
+</ul>
+
+<h3>4.2 영역 마스크 — <code>LandmarkMasks.kt</code></h3>
+<p><code>FaceAligner.detectLandmarksPx(context, bitmap)</code>로 얻은 MediaPipe FaceMesh 478점(픽셀 좌표)에서
+각 피처가 필요로 하는 영역 마스크를 만든다. 모든 마스크는 float [0,1], 길이 <code>w*h</code>이다.</p>
+<table>
+  <tr><th>마스크</th><th>생성 방식</th><th>주 사용 피처</th></tr>
+  <tr><td><code>skinMask()</code></td><td>얼굴 오벌 폴리곤 − (눈/입/눈썹) 폴리곤. 옵션으로 Lab-L 중앙값/표준편차 소프트 임계로 머리카락·그림자 제거</td><td>전 피처 공통</td></tr>
+  <tr><td><code>cheekMask()</code></td><td>좌/우 볼 랜드마크 중심의 소프트 타원 2개</td><td>Sensitivity, Pore&amp;Acne</td></tr>
+  <tr><td><code>tzoneMask()</code></td><td>이마 + 코 다리 + 턱 밴드 타원(기름기 T-존)</td><td>Sebum, Pore&amp;Acne</td></tr>
+  <tr><td><code>hotspotMask()</code></td><td>양 볼·코끝의 작은 블러 스팟(홍조 핫스팟)</td><td>Sensitivity</td></tr>
+  <tr><td><code>jawMask()</code></td><td>입 아래~턱 영역 소프트 타원(여드름이 몰리는 하안면)</td><td>Pore&amp;Acne</td></tr>
+</table>
+
+<pre><span class="c">// skinMask: 얼굴 오벌에서 눈·입·눈썹을 빼고, 색 정보로 한 번 더 정제</span>
+<span class="k">fun</span> skinMask(refineByColor: Boolean = <span class="k">true</span>): FloatArray {
+    <span class="k">val</span> face = fillPolygonMask(w, h, listOf(poly(FACE_OVAL)), blurSigma = <span class="n">6f</span>)
+    <span class="k">val</span> exclude = fillPolygonMask(w, h,
+        listOf(poly(LEFT_EYE), poly(RIGHT_EYE), poly(LIPS_OUTER), poly(LEFT_BROW), poly(RIGHT_BROW)),
+        blurSigma = <span class="n">4f</span>)
+    <span class="k">val</span> geo = FloatArray(w * h) { (face[it] - exclude[it]).coerceIn(<span class="n">0f</span>, <span class="n">1f</span>) }
+    <span class="k">return</span> <span class="k">if</span> (!refineByColor) geo <span class="k">else</span> refineByLab(geo)   <span class="c">// Lab-L 소프트 게이트</span>
+}</pre>
+
+<h3>4.3 피처 인터페이스와 컨텍스트 — <code>SkinFeature.kt</code></h3>
+<p>모든 절차적 피처는 <code>SkinFeature.apply(context, input): Bitmap</code>을 구현한다. 새 비트맵을 반환하되,
+얼굴/랜드마크를 못 찾으면 <code>input</code>을 그대로 돌려준다(호출자는 식별자 비교 후 recycle 판단).</p>
+<pre><span class="c">// 타입 → 구현 디스패치</span>
+<span class="k">fun</span> forType(type: SkinType): SkinFeature? = <span class="k">when</span> (type) {
+    MOISTURE_ELASTICITY -> MoistureFeature
+    MELANIN -> MelaninFeature
+    SEBUM -> SebumFeature
+    SENSITIVITY -> SensitivityFeature
+    PORE_ACNE -> PoreAcneFeature
+    <span class="k">else</span> -> <span class="k">null</span>   <span class="c">// 노화 계열은 피처 없음</span>
+}
+
+<span class="c">// 공통 준비: 랜드마크 검출 → Planar 픽셀 + 영역 마스크</span>
+<span class="k">internal fun</span> prepare(context, input): FeatureContext? {
+    <span class="k">val</span> lm = FaceAligner.detectLandmarksPx(context, input) ?: <span class="k">return</span> <span class="k">null</span>
+    <span class="k">val</span> planar = Planar.from(input)
+    <span class="k">return</span> FeatureContext(planar, LandmarkMasks.build(lm, input.width, input.height, planar))
+}</pre>
+</div>
+
+<!-- ============ 5 ============ -->
+<div class="section">
+<h2><span class="num">5</span>트러블별 상세 구현</h2>
+<p>각 피처는 공통적으로 ① <code>prepare</code>로 마스크 준비 → ② 색공간 변환 → ③ 마스크 가중 변형 →
+④ 마스크 안쪽만 블렌딩하여 역변환, 의 패턴을 따른다. 강도 상수(STRENGTH)로 전체 세기를 조절한다.</p>
+
+<h3>5.1 Melanin — 색소 침착</h3>
+<p class="file">skin/feature/MelaninFeature.kt &nbsp;·&nbsp; STRENGTH = 0.55</p>
+<p>피부 영역에서 Lab의 <b>L을 낮추고(어둡게) a·b를 올려(붉고 누렇게)</b> 멜라닌 색소를 강화한다.
+변환 결과를 마스크 안쪽에서만 원본과 블렌딩한다(<code>img*(1-m) + out*m</code>).</p>
+<pre><span class="k">val</span> mask = masks.skinMask(refineByColor = <span class="k">true</span>)
+ColorConv.rgbToLab(p.r, p.g, p.b, L, A, B, n)
+<span class="k">val</span> lDec = <span class="n">35f</span> * STRENGTH   <span class="c">// L 감소량</span>
+<span class="k">val</span> aInc = <span class="n">6f</span>  * STRENGTH   <span class="c">// a(적) 증가</span>
+<span class="k">val</span> bInc = <span class="n">14f</span> * STRENGTH   <span class="c">// b(황) 증가</span>
+<span class="k">for</span> (i <span class="k">in</span> 0 until n) {
+    <span class="k">val</span> m = mask[i]
+    L[i] = (L[i] - lDec * m).coerceIn(<span class="n">0f</span>, <span class="n">255f</span>)
+    A[i] = (A[i] + aInc * m).coerceIn(<span class="n">0f</span>, <span class="n">255f</span>)
+    B[i] = (B[i] + bInc * m).coerceIn(<span class="n">0f</span>, <span class="n">255f</span>)
+}
+ColorConv.labToRgb(L, A, B, or, og, ob, n)
+<span class="c">// 마스크 안쪽만 반영</span>
+fr[i] = p.r[i]*(1-m) + or[i]*m  <span class="c">// (g,b 동일)</span></pre>
+
+<h3>5.2 Sebum — 피지/번들거림</h3>
+<p class="file">skin/feature/SebumFeature.kt &nbsp;·&nbsp; SMOOTH_STRENGTH = 0.55, SPECULAR_STRENGTH = 0.60</p>
+<p>T-존에 네 단계를 적용한다.</p>
+<ol>
+  <li><b>스무딩</b> — 가우시안 블러(σ=3)를 T-존에 블렌딩(양방향 필터 근사)해 모공을 덮는다.</li>
+  <li><b>휘도 기반 부스트</b> — 밝은 곳일수록 더 밝게(<code>boost = 1 + a·lum²·mT</code>) 하여 기름기 반사를 강화.</li>
+  <li><b>스페큘러 점</b> — T-존 중 가장 밝은 ~10% 픽셀을 임계 추출·블러 후 흰빛(255/250/240)으로 하이라이트.</li>
+  <li><b>채도 약간 감소</b> — HSV의 S를 T-존에서 소폭 낮춰 번들거리는 유분 느낌.</li>
+</ol>
+<pre><span class="c">// 2) 휘도 기반 부스트</span>
+<span class="k">val</span> a = <span class="n">0.55f</span> * SPECULAR_STRENGTH
+<span class="k">val</span> lumNorm = luminance(r[i], g[i], b[i]) / <span class="n">255f</span>
+<span class="k">val</span> boost = <span class="n">1f</span> + a * lumNorm * lumNorm * mT[i]
+<span class="c">// 3) 스페큘러: T-존 휘도 상위 ~10% → 흰빛 하이라이트</span>
+<span class="k">val</span> thr = pool[(<span class="n">0.90f</span> * (pool.size - 1)).toInt()]
+spec = gaussianBlur(spec, w, h, <span class="n">1.4f</span>)  <span class="c">// mT·mSkin 로 게이팅</span></pre>
+
+<h3>5.3 Sensitivity — 민감성 홍조</h3>
+<p class="file">skin/feature/SensitivityFeature.kt &nbsp;·&nbsp; SEED = 11, STRENGTH = 0.55</p>
+<p>볼 중심(85%)+전체 피부(15%)로 베이스 마스크를 만들고, <b>4-옥타브 밸류 노이즈</b>(<code>organicMask</code>)로
+자연스러운 불균일 홍반을 만든 뒤 핫스팟을 더한다. 그 마스크 위에서:</p>
+<ul>
+  <li><b>HSV</b> — 색상(hue) −4°, 채도 ↑, 명도 소폭 ↑ (붉게 상기된 느낌).</li>
+  <li><b>Lab</b> — a(적색)를 추가로 밀어 홍조를 고정.</li>
+</ul>
+<pre><span class="k">val</span> base = FloatArray(n) { (<span class="n">0.85f</span>*mCheek[it] + <span class="n">0.15f</span>*mSkin[it]).coerceIn(<span class="n">0f</span>,<span class="n">1f</span>) }
+<span class="k">val</span> organic = organicMask(base, w, h)      <span class="c">// 4 옥타브 노이즈 변조</span>
+<span class="k">var</span> m = FloatArray(n) { (organic[it] + <span class="n">0.55f</span>*mHot[it]).coerceIn(<span class="n">0f</span>,<span class="n">1f</span>) ... }
+<span class="c">// HSV: hue -4°, sat +, val +</span>
+H[i] = ((H[i] - <span class="n">4f</span>*STRENGTH*mi) % <span class="n">180f</span>) ...
+S[i] = (S[i] * (<span class="n">1f</span> + <span class="n">0.55f</span>*STRENGTH*mi)) ...
+V[i] = (V[i] + <span class="n">3f</span>*STRENGTH*mi) ...
+<span class="c">// Lab: a(적) +7</span>
+A[i] = (A[i] + <span class="n">7f</span>*STRENGTH*m[i]) ...</pre>
+<p class="small"><b>organicMask</b>: 4개 옥타브에서 작은 랜덤 노이즈를 생성→쌍선형 확대→블러(σ=2·scale)하고
+가중치 0.5<sup>o</sup>로 합산해 1/합으로 정규화. 시드 고정(11)으로 결정적이다.</p>
+
+<h3>5.4 Pore &amp; Acne — 모공 &amp; 여드름</h3>
+<p class="file">skin/feature/PoreAcneFeature.kt &nbsp;·&nbsp; SEED = 42</p>
+<p>가장 복잡한 피처로, 세 단계로 구성된다.</p>
+<table>
+  <tr><th>상수</th><th>값</th><th>의미</th></tr>
+  <tr><td><code>NUM_ACNE</code></td><td>46</td><td>목표 병변 개수</td></tr>
+  <tr><td><code>MIN_DIST_PX</code></td><td>11</td><td>병변 간 최소 간격(px)</td></tr>
+  <tr><td><code>PORE_STRENGTH</code></td><td>0.62</td><td>모공 노이즈 세기</td></tr>
+  <tr><td><code>CLUSTER_PROB</code></td><td>0.40</td><td>군집 배치 확률</td></tr>
+</table>
+
+<h4>① 모공 노이즈 <code>addPoreNoise</code></h4>
+<p>두 옥타브(σ=0.7 미세 + σ=1.7 거친)의 노이즈를 만들되 <b>음(−)값만</b> 사용해 어둡게만(모공은 함몰)
+적용한다. T-존에서 더 짙게 한다(<code>dens = skin·(0.55 + 0.7·tzone)</code>).</p>
+
+<h4>② 확률맵 + 위치 샘플링 <code>samplePositions</code></h4>
+<p>피부 영역에서 볼(0.85)·턱(0.55)·T-존(0.10) 가중으로 확률맵을 만들고, CDF 가중 추출로 위치를 뽑는다.
+40% 확률로 기존 병변 주변 <code>[8,18)px</code> 반경에 군집 배치(실제 여드름의 뭉침 재현), 나머지는 전역 가중 샘플.
+모든 병변은 <code>MIN_DIST_PX</code> 이상 떨어지도록 거부 샘플링한다.</p>
+<pre><span class="k">val</span> prob = FloatArray(n) {
+    <span class="k">val</span> v = skin[it] * (<span class="n">0.10f</span> + <span class="n">0.85f</span>*cheek[it] + <span class="n">0.55f</span>*jaw[it] + <span class="n">0.10f</span>*tzone[it])
+    <span class="k">if</span> (skin[it] > <span class="n">0.5f</span>) v <span class="k">else</span> <span class="n">0f</span>
+}
+<span class="k">val</span> positions = samplePositions(prob, w, h, NUM_ACNE, MIN_DIST_PX, rng)</pre>
+
+<h4>③ Lab 공간 병변 합성 <code>addLesion</code></h4>
+<p>병변은 4종을 가중 풀(papule 34 : PIH 42 : pustule 8 : spot 16)에서 뽑는다 — 갈색(PIH) 색소가 다수.
+각 병변은 고정 빨강을 찍지 않고 <b>지역 L을 곱연산으로 어둡게(<code>L -= L·coreDark·inten</code>)</b> 하고 a·b를
+소폭 올려, 그 사람 피부 톤 계열 안에 머무는 자연스러운 잡티로 만든다. 소프트 헤일로(넓게)+집중 코어(좁게)를
+가우시안으로 겹친다. pustule은 미세한 밝은 피지 헤드를 추가한다.</p>
+<table>
+  <tr><th>종류</th><th>coreR</th><th>haloR</th><th>coreDark</th><th>redAmt(a)</th><th>brownAmt(b)</th><th>특징</th></tr>
+  <tr><td>papule(구진)</td><td>2~5</td><td>8~13</td><td>0.16~0.24</td><td>10~15</td><td>7~11</td><td>붉은 염증</td></tr>
+  <tr><td>pustule(농포)</td><td>2~4</td><td>8~13</td><td>0.12~0.18</td><td>10~15</td><td>6~10</td><td>밝은 피지 헤드</td></tr>
+  <tr><td>PIH(색소침착)</td><td>2~4</td><td>6~11</td><td>0.12~0.18</td><td>4~7</td><td>12~18</td><td>갈색 우세</td></tr>
+  <tr><td>spot(잔점)</td><td>1~3</td><td>5~9</td><td>0.07~0.12</td><td>6~10</td><td>5~9</td><td>작고 옅음</td></tr>
+</table>
+<pre><span class="c">// 피부 톤 보존형 병변: 고정색 스탬프가 아닌 '지역 L 곱연산 감소 + a/b 소폭 가산'</span>
+<span class="k">val</span> inten = ((gCore + <span class="n">0.45f</span>*gHalo) * sk).coerceIn(<span class="n">0f</span>, <span class="n">1f</span>)   <span class="c">// skin 마스크로 게이팅</span>
+L[idx] = (L[idx] - L[idx] * coreDark * inten).coerceIn(<span class="n">0f</span>, <span class="n">255f</span>)
+A[idx] = (A[idx] + redAmt   * inten).coerceIn(<span class="n">0f</span>, <span class="n">255f</span>)
+B[idx] = (B[idx] + brownAmt * inten).coerceIn(<span class="n">0f</span>, <span class="n">255f</span>)</pre>
+<div class="note">
+<b>결정성.</b> <code>SEED=42</code>로 Java <code>Random</code>을 고정하지만, numpy의 Mersenne-Twister와 난수열이 달라
+레퍼런스와 <b>픽셀 단위로는 다르다</b>(분포는 시각적으로 동등 — 핸드오버 명세상 허용). 모공 노이즈는 별도
+<code>SEED+17</code> 스트림을 쓴다.</p>
+</div>
+
+<h3>5.5 Moisture — 수분 &amp; 탄력 (완화 룩)</h3>
+<p class="file">skin/feature/MoistureFeature.kt &nbsp;·&nbsp; SMOOTH = 0.55, GLOW = 0.65</p>
+<p>원래 핸드오버는 moisture를 "+15 노화"로 모델링했으나 노화와 구분이 안 돼, <b>절차적 "촉촉하고 탱탱한 룩"</b>으로
+대체했다. 완화 슬롯 생성(§6)의 핵심 재료이기도 하다. 세 단계:</p>
+<ol>
+  <li><b>스무딩</b> — 블러(σ=3.2)를 피부에 블렌딩해 건조한 미세 질감 제거.</li>
+  <li><b>밝기+온기 상승</b> — HSV의 V ↑, S 소폭 ↑ (건강한 혈색).</li>
+  <li><b>듀이 광택(sheen)</b> — 이미 밝은 영역에 소프트 흰 하이라이트를 올려 윤기.</li>
+</ol>
+<p class="small">좌측(악화) 슬롯에서 Moisture를 선택하면 트러블을 입히지 않고 "노화만"을 보여주며, 오른쪽 완화 슬롯은
+모든 트러블에서 이 Moisture 피처를 공통으로 사용한다.</p>
+
+<h3>5.6 Wrinkle — 주름 <span class="pill aging">노화 계열 · 범위 외</span></h3>
+<p>주름은 절차적 피처가 아니라 <b>SAM 노화 모델을 추가 연수만큼 재실행</b>해 생성한다
+(<code>target = currentAge + BASE_DELTA + agingDelta(10)</code>). 즉 노화 이미지 생성과 동일한 메커니즘이므로
+본 문서의 상세 범위에서 제외한다. 파이프라인상으로는 <code>applyTrouble()</code>의 <code>type.isAging</code> 분기에서
+처리되며, 메모리 절약을 위해 이 추가 노화 추론은 노화 모델을 닫기 전에 선계산된다(§8).</p>
+</div>
+
+<!-- ============ 6 ============ -->
+<div class="section">
+<h2><span class="num">6</span>완화(Alleviation) 슬롯 생성</h2>
+<p class="file">AnalysisResultActivity.startAgingPipeline() · SkinSimulator.moisturize() · restore/CodeFormerRestorer.kt</p>
+
+<p>우측 완화 이미지는 <b>모든 트러블에 대해 동일한 방식</b>으로 만든다. "트러블을 지운" 깨끗한 피부를 보여주는 목적이다.</p>
+<div class="flow">
+  <div class="fbox right" style="width:92%"><span class="t">moisturized = SkinSimulator.moisturize(baseAged)</span><div class="d">노화 기준 얼굴에 Moisture 피처(촉촉·매끈) 적용</div></div>
+  <div class="farrow">▼</div>
+  <div class="fbox right" style="width:92%"><span class="t">restoredBase = CodeFormer.restore(moisturized)</span><div class="d">블라인드 얼굴 복원: 잡티/홍조 제거 + 피부 정돈, 신원 유지 (실패 시 moisturized 사용)</div></div>
+  <div class="farrow">▼</div>
+  <div class="fbox right" style="width:92%"><span class="t">alleviatedFace = blendFaces(baseAged, restoredBase ?: moisturized, 0.4)</span><div class="d">과한 미화 방지: 완화 결과를 노화 베이스 쪽으로 40%만 블렌드</div></div>
+</div>
+
+<pre><span class="k">val</span> moisturized = <span class="k">if</span> (st != <span class="k">null</span> &amp;&amp; age != <span class="k">null</span>)
+    SkinSimulator.moisturize(applicationContext, baseAged) <span class="k">else</span> baseAged
+<span class="k">val</span> restoredBase = runCatching {
+    <span class="k">val</span> restorer = CodeFormerRestorer(applicationContext)
+    <span class="k">try</span> { restorer.restore(moisturized) } <span class="k">finally</span> { restorer.close() }
+}.getOrNull()   <span class="c">// 실패해도 파이프라인 계속(모델 자산 없을 수 있음)</span>
+<span class="k">val</span> alleviatedFace = blendFaces(baseAged, restoredBase ?: moisturized, ALLEVIATION_STRENGTH)
+<span class="c">// ALLEVIATION_STRENGTH = 0.4f  (1=완전 완화, 0=노화 베이스 그대로)</span></pre>
+
+<h3>6.1 CodeFormer 복원기 — <code>CodeFormerRestorer.kt</code></h3>
+<ul>
+  <li>입력 얼굴을 <b>512×512</b>로 리사이즈, NCHW RGB, 값 범위 <b>[−1,1]</b>로 정규화해 추론한다.</li>
+  <li>PyTorch Android Lite 2.1.0은 Java 측에서 <b>float32만</b> 노출하므로, <code>_fp16</code> 가중치여도 입출력 텐서는 float32다.</li>
+  <li>익스포트된 시그니처가 미리 알려지지 않아, 첫 호출에서 <code>forward(img)</code>(ONE_INPUT)와
+      <code>forward(img, fidelity=0.7)</code>(TWO_INPUT) 두 규약을 순서대로 시도해 성공한 것을 캐시한다.</li>
+  <li>출력이 텐서/튜플/리스트 어느 형태든 4D 이미지 텐서를 골라 비트맵으로 역정규화한다.</li>
+</ul>
+<pre><span class="c">// [-1,1] NCHW RGB 입력 텐서</span>
+arr[i]         = (R / <span class="n">127.5f</span> - <span class="n">1f</span>)
+arr[plane+i]   = (G / <span class="n">127.5f</span> - <span class="n">1f</span>)
+arr[2*plane+i] = (B / <span class="n">127.5f</span> - <span class="n">1f</span>)
+Tensor.fromBlob(arr, longArrayOf(<span class="n">1</span>, <span class="n">3</span>, <span class="n">512</span>, <span class="n">512</span>))</pre>
+
+<h3>6.2 <code>blendFaces</code> — 완화 강도 다이얼</h3>
+<p>완화 후처리(Moisture + CodeFormer)가 너무 강해 "다른 사람"처럼 보이는 것을 막기 위해, 결과를 노화 베이스와
+픽셀 단위 알파 블렌딩한다. <code>strength=0.4</code>이면 완화 효과가 40%만 반영된다. 크기가 다르면 베이스 크기로
+리스케일한 뒤 블렌딩한다.</p>
+</div>
+
+<!-- ============ 7 ============ -->
+<div class="section">
+<h2><span class="num">7</span>원본 합성 · 톤 매칭 · 배경 처리</h2>
+<p class="file">AnalysisResultActivity.compositeOntoOriginal() · FaceAligner.pasteBack() · SelfieSegmenter</p>
+
+<p>좌·우 결과(정렬 사각 공간의 얼굴)를 각각 원본 사진 위에 되붙이고 배경을 흰색으로 치환한다.</p>
+<pre><span class="k">val</span> troubleSrc = troubleAged ?: baseAged
+<span class="c">// 색/텍스처 트러블(주름·Moisture 제외)은 이미 톤 보정 후 색을 입혔으므로 색매칭 생략</span>
+<span class="k">val</span> tintedTrouble = st != <span class="k">null</span> &amp;&amp; !st.isAging &amp;&amp; st != MOISTURE_ELASTICITY
+<span class="k">val</span> troubleRef = <span class="k">if</span> (tintedTrouble) <span class="k">null</span> <span class="k">else</span> alignedFace.bitmap
+<span class="k">val</span> troubleComp    = compositeOntoOriginal(source, troubleSrc,    alignedFace, troubleRef,          segmenter)
+<span class="k">val</span> alleviatedComp = compositeOntoOriginal(source, alleviatedFace, alignedFace, alignedFace.bitmap, segmenter)</pre>
+
+<table>
+  <tr><th>단계</th><th>함수</th><th>설명</th></tr>
+  <tr><td>톤 매칭</td><td><code>FaceAligner.toneMatch</code> / <code>pasteBack(colorReference=…)</code></td>
+      <td>Reinhard 색 전이. 틴트형 트러블 슬롯은 <code>colorReference=null</code>로 매칭을 꺼 입힌 색 보존</td></tr>
+  <tr><td>되붙이기</td><td><code>FaceAligner.pasteBack</code></td>
+      <td>정렬 사각(quad) 역워프로 원본에 합성. 얼굴 오벌 기준 페더링(0.60~0.98)과 언샤프(0.6)로 경계 자연화</td></tr>
+  <tr><td>배경 치환</td><td><code>SelfieSegmenter.keepCategories</code></td>
+      <td>사람(얼굴/머리/몸/옷) 카테고리만 남기고 배경을 흰색으로</td></tr>
+</table>
+
+<div class="info">
+<b>왜 틴트 슬롯은 색 매칭을 끄는가.</b> 색/텍스처 트러블은 <code>applyTrouble</code>에서 이미 원본 톤에 맞춰 보정한
+사본 위에 색을 입혔다. 합성 시 또 원본 크롭으로 색 매칭을 하면 방금 입힌 멜라닌/홍조/잡티 색이 상쇄되어 사라진다.
+그래서 이 슬롯만 <code>colorReference=null</code>로 둔다. 반면 "노화만/주름/완화" 슬롯은 모델 톤 드리프트를 잡기 위해
+원본 크롭으로 매칭한다.</p>
+</div>
+</div>
+
+<!-- ============ 8 ============ -->
+<div class="section">
+<h2><span class="num">8</span>성능 · 메모리 · 구현상 주의점</h2>
+<ul>
+  <li><b>노화 모델 조기 해제.</b> SAM 노화 모델은 크므로, 베이스 노화와 (필요 시) 주름 추가 노화를 먼저 계산한 뒤
+      CodeFormer 단계 전에 핸들러를 닫아 대형 모델이 복원기와 동시에 메모리에 상주하는 것을 피한다.
+      네이티브 OOM(프로세스 사망 → 초기 화면 복귀)을 막기 위한 조치로, <code>AgingModelHandler.close()</code>는
+      멱등(idempotent)이다.</li>
+  <li><b>비트맵 수명 관리.</b> <code>baseAged</code>는 좌·우 두 분기가 공유하므로 <code>applyTrouble</code>/<code>moisturize</code>는
+      입력을 변형하거나 recycle하지 않는다. 파이프라인 <code>finally</code>에서
+      <code>listOfNotNull(baseAged, troubleAged, moisturized, restoredBase, alleviatedFace).distinct().forEach { recycle() }</code>로
+      식별자 중복을 제거해 이중 recycle을 방지한다(랜드마크 실패 시 <code>moisturized === baseAged</code>일 수 있음).</li>
+  <li><b>float32 전용.</b> PyTorch Android Lite 2.1.0은 half 텐서를 Java에서 다루지 못한다. CodeFormer 입출력은 항상 float32.</li>
+  <li><b>실패에 견고.</b> 랜드마크 미검출 시 피처는 입력을 그대로 반환(효과 없이 진행), CodeFormer 자산/추론 실패 시
+      <code>moisturized</code> 사용. 얼굴 자체를 못 찾으면 <code>FaceNotFoundException</code>으로 "얼굴을 찾지 못했어요" 안내 후
+      비교 화면만 노출.</li>
+  <li><b>결정성.</b> 절차적 난수는 모두 시드 고정(Sensitivity=11, Pore&amp;Acne=42, 모공=42+17)되어 동일 입력에 동일 결과.</li>
+  <li><span class="file">Kotlin 블록 주석 중첩 주의</span> — KDoc 안의 <code>/*</code>(예: 경로 끝)가 중첩 주석을 열어 파일을 삼킬 수 있다.</li>
+</ul>
+</div>
+
+<!-- ============ 9 ============ -->
+<div class="section">
+<h2><span class="num">9</span>파일 구성 요약</h2>
+<table>
+  <tr><th>파일</th><th>책임</th></tr>
+  <tr><td class="file">SkinOptionsActivity.kt</td><td>나이 입력 + 트러블 1종 선택 UI, 결과 화면으로 전달</td></tr>
+  <tr><td class="file">AnalysisResultActivity.kt</td><td>파이프라인 오케스트레이션(정렬→노화→트러블/완화→합성), 3-up 표시, 공유</td></tr>
+  <tr><td class="file">skin/SkinType.kt</td><td>6종 정의, 노화/절차 계열 구분(agingDelta), BASE_DELTA</td></tr>
+  <tr><td class="file">skin/SkinSimulator.kt</td><td>ageBase / applyTrouble / moisturize 분리 진입점</td></tr>
+  <tr><td class="file">skin/SkinImaging.kt</td><td>Planar, ColorConv(Lab/HSV), gaussianBlur, 마스크 래스터화</td></tr>
+  <tr><td class="file">skin/LandmarkMasks.kt</td><td>MediaPipe 478 → skin/cheek/tzone/hotspot/jaw 마스크</td></tr>
+  <tr><td class="file">skin/feature/SkinFeature.kt</td><td>피처 인터페이스 + prepare/FeatureContext + 타입 디스패치</td></tr>
+  <tr><td class="file">skin/feature/MelaninFeature.kt</td><td>색소 침착 (Lab L↓ a↑ b↑)</td></tr>
+  <tr><td class="file">skin/feature/SebumFeature.kt</td><td>피지/번들거림 (스무딩+부스트+스페큘러+채도↓)</td></tr>
+  <tr><td class="file">skin/feature/SensitivityFeature.kt</td><td>민감성 홍조 (organic 마스크 + HSV/Lab)</td></tr>
+  <tr><td class="file">skin/feature/PoreAcneFeature.kt</td><td>모공 노이즈 + 확률맵 샘플링 + 4종 병변</td></tr>
+  <tr><td class="file">skin/feature/MoistureFeature.kt</td><td>수분·탄력 룩(완화 재료)</td></tr>
+  <tr><td class="file">restore/CodeFormerRestorer.kt</td><td>블라인드 얼굴 복원(완화 슬롯)</td></tr>
+  <tr><td class="file">aging/FaceAligner.kt</td><td>랜드마크 검출·정렬·toneMatch·pasteBack (트러블의 보조 도구)</td></tr>
+</table>
+
+<div class="info" style="margin-top:24px">
+본 문서는 2026-11-13 기준 <b>현재 소스 코드</b>를 직접 분석해 작성되었다. 상수·분기·메모리 처리 등은 실제 선언값을
+따랐으며, 코드 주석에 남은 과거 튜닝 설명과 다를 수 있다. 노화 이미지 생성(SAM) 내부 구현은 의도적으로 제외했다.
+</div>
+</div>
+
+</body>
+</html>

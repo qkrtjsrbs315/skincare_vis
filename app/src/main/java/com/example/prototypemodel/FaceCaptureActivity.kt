@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.widget.ImageButton
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -24,6 +25,9 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.prototypemodel.aging.FaceAligner
 import java.io.File
 import java.io.FileOutputStream
@@ -46,7 +50,15 @@ class FaceCaptureActivity : AppCompatActivity() {
     @SuppressLint("MissingInflatedId")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_face_capture)
+
+        val root = findViewById<View>(R.id.rootLayout)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(v.paddingLeft, bars.top, v.paddingRight, bars.bottom)
+            insets
+        }
 
         previewView = findViewById(R.id.cameraPreview)
         captureButton = findViewById(R.id.captureButton)
@@ -206,7 +218,7 @@ class FaceCaptureActivity : AppCompatActivity() {
                         val file = saveBitmapToCache(bitmap)
                         bitmap.recycle()
                         startActivity(
-                            Intent(this@FaceCaptureActivity, SkinAnalysisActivity::class.java)
+                            Intent(this@FaceCaptureActivity, SkinOptionsActivity::class.java)
                                 .putExtra(EXTRA_CAPTURED_PATH, file.absolutePath)
                         )
                         finish()
@@ -273,7 +285,7 @@ class FaceCaptureActivity : AppCompatActivity() {
             val file = saveBitmapToCache(bitmap)
             bitmap.recycle()
             startActivity(
-                Intent(this, SkinAnalysisActivity::class.java)
+                Intent(this, SkinOptionsActivity::class.java)
                     .putExtra(EXTRA_CAPTURED_PATH, file.absolutePath)
             )
             finish()

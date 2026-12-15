@@ -123,10 +123,13 @@ class FaceGuideOverlay @JvmOverloads constructor(
 
     companion object {
         // Guide oval geometry as fractions of the view (must match the drawing math below).
+        // Narrower + taller than before for a more elongated, face-shaped ellipse.
+        // Shrunk (~78%) so the target face is smaller in frame, prompting the user to shoot from
+        // further away — this reduces the close-up perspective distortion of selfies.
         private const val OVAL_CX = 0.5f
-        private const val OVAL_CY = 0.48f
-        private const val OVAL_HALF_W = 0.39f // half of 0.78
-        private const val OVAL_HALF_H = 0.31f // half of 0.62
+        private const val OVAL_CY = 0.46f
+        private const val OVAL_HALF_W = 0.21f // half of 0.42
+        private const val OVAL_HALF_H = 0.26f // half of 0.52
 
         // Fit tolerances in normalized units.
         private const val TOLERANCE = 0.10f

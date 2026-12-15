@@ -43,4 +43,22 @@
     <color name="tile_peach_dark">#FFB088</color>
     <color name="tile_lavender_dark">#B39DDB</color>
     <color name="tile_mint_dark">#81C784</color>
+
+    <!-- ===== Aging-prediction mockup palette (Home/Camera/Generating/Compare) ===== -->
+    <color name="aging_bg_top">#FCF1F4</color>
+    <color name="aging_bg_bottom">#FAEAF0</color>
+    <color name="plum_text">#9B5E86</color>
+    <color name="lavender_soft">#E6D7EF</color>
+    <color name="lavender_avatar">#E2D2EB</color>
+    <color name="lavender_card">#CFC0D9</color>
+    <color name="lavender_oval">#B6A6C4</color>
+    <color name="pink_card">#F0C8CD</color>
+    <color name="pink_oval">#DDA7AC</color>
+    <color name="future_label">#E08A8A</color>
+    <color name="mauve">#C58AA6</color>
+    <color name="mauve_dark">#B97C99</color>
+    <color name="level_track">#F4DCE4</color>
+    <color name="ring_soft">#F6E4EB</color>
+    <color name="ring_stroke">#ECCBD9</color>
+    <color name="camera_card_dark">#25252D</color>
 </resources>

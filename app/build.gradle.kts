@@ -58,14 +58,17 @@ android {
             dimension = "agingModel"
             applicationIdSuffix = ".v1"
             versionNameSuffix = "-v1"
-            buildConfigField("String", "AGING_MODEL_ASSET", "\"sam_age_plus_one_fp32.ptl\"")
-            resValue("string", "app_name", "skincare_1years")
+            // 2-입력 다중 나이 모델: forward(x, target_age). 같은 얼굴을 여러 나이로 변환.
+            buildConfigField("String", "AGING_MODEL_ASSET", "\"sam_aging_multi.ptl\"")
+            buildConfigField("Boolean", "AGING_ACCEPTS_TARGET_AGE", "true")
+            resValue("string", "app_name", "skincare_multi")
         }
         create("v2") {
             dimension = "agingModel"
             applicationIdSuffix = ".v2"
             versionNameSuffix = "-v2"
             buildConfigField("String", "AGING_MODEL_ASSET", "\"sam_aging_cpu_fp32.ptl\"")
+            buildConfigField("Boolean", "AGING_ACCEPTS_TARGET_AGE", "false")
             resValue("string", "app_name", "skincare_10years")
         }
         create("v3") {
@@ -73,6 +76,7 @@ android {
             applicationIdSuffix = ".v3"
             versionNameSuffix = "-v3"
             buildConfigField("String", "AGING_MODEL_ASSET", "\"sam_age_plus_0p5_fp32.ptl\"")
+            buildConfigField("Boolean", "AGING_ACCEPTS_TARGET_AGE", "false")
             resValue("string", "app_name", "skincare_0_5years")
         }
         create("v4") {
@@ -80,6 +84,7 @@ android {
             applicationIdSuffix = ".v4"
             versionNameSuffix = "-v4"
             buildConfigField("String", "AGING_MODEL_ASSET", "\"sam_age_plus_five_fp32.ptl\"")
+            buildConfigField("Boolean", "AGING_ACCEPTS_TARGET_AGE", "false")
             resValue("string", "app_name", "skincare_5years")
         }
     }

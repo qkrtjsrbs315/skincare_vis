@@ -25,9 +25,16 @@ import java.nio.ByteOrder
  * Construction performs file I/O and JNI module init — call from a background dispatcher
  * (`Dispatchers.IO`). Reuse one instance and call [close] when finished.
  *
- * @param modelAsset PTL 파일명. 기본값은 "aging.ptl"이지만 실제로는 "sam_aging_cpu_fp32.ptl" 사용 권장
+ * @param modelAsset PTL 파일명. 플레이버별 BuildConfig.AGING_MODEL_ASSET 기본값 사용.
+ * @param acceptsTargetAge 모델이 `forward(x, target_age)` 2-입력 시그니처인지 여부.
+ *   `sam_aging_multi.ptl` 처럼 나이값을 받는 모델은 true. 기본값은 플레이버의
+ *   BuildConfig.AGING_ACCEPTS_TARGET_AGE 를 따른다(v1=true, 나머지=false).
  */
-class AgingModelHandler(context: Context, modelAsset: String = BuildConfig.AGING_MODEL_ASSET) {
+class AgingModelHandler(
+    context: Context,
+    modelAsset: String = BuildConfig.AGING_MODEL_ASSET,
+    val acceptsTargetAge: Boolean = BuildConfig.AGING_ACCEPTS_TARGET_AGE,
+) {
 
     private val module: Module = run {
         verifyZipShape(context.assets, modelAsset)
@@ -35,7 +42,8 @@ class AgingModelHandler(context: Context, modelAsset: String = BuildConfig.AGING
             val start = System.currentTimeMillis()
             val m = LiteModuleLoader.loadModuleFromAsset(context.assets, modelAsset)
             val loadTime = System.currentTimeMillis() - start
-            Log.i(TAG, "Module loaded in ${loadTime} ms (${loadTime / 1000.0f}s)")
+            Log.i(TAG, "Module loaded in ${loadTime} ms (${loadTime / 1000.0f}s) " +
+                    "acceptsTargetAge=$acceptsTargetAge")
             m
         } catch (t: Throwable) {
             Log.e(
@@ -49,10 +57,15 @@ class AgingModelHandler(context: Context, modelAsset: String = BuildConfig.AGING
     }
 
     /**
-     * 얼굴 aging 추론
+     * 얼굴 aging 추론(나이 미지정 폴백 경로).
+     *
+     * 2-입력 모델(`acceptsTargetAge=true`)은 두 번째 입력이 절대 target age 이므로
+     * 현재 나이를 모르는 이 경로에서는 [DEFAULT_TARGET_AGE] 를 넣는다.
+     * 현재 나이를 알 때는 `ageAt(aligned256, currentAge + 3)` 를 사용하라.
+     * 1-입력 모델은 노화량이 모델에 고정돼 있다.
      *
      * @param aligned256 256x256 정렬된 얼굴 이미지
-     * @return 512x512 +10세 변환된 이미지
+     * @return 512x512 노화 변환된 이미지
      * @throws IllegalArgumentException 입력 크기가 256x256이 아닌 경우
      * @throws RuntimeException 추론 실패 시
      */
@@ -72,7 +85,14 @@ class AgingModelHandler(context: Context, modelAsset: String = BuildConfig.AGING
 
             // 2. 추론
             val inferenceStart = System.currentTimeMillis()
-            val outValue = module.forward(IValue.from(input))
+            val outValue = if (acceptsTargetAge) {
+                // 2-입력 모델은 절대 target age 가 필수. 현재 나이를 모르는 이 폴백 경로에서는
+                // 기본값으로 추론한다. 현재 나이를 알면 ageAt(currentAge + 3) 사용 권장.
+                val ageTensor = Tensor.fromBlob(floatArrayOf(DEFAULT_TARGET_AGE), longArrayOf(1))
+                module.forward(IValue.from(input), IValue.from(ageTensor))
+            } else {
+                module.forward(IValue.from(input))
+            }
             // SAM/pSp 계열은 (latent, image) 또는 (image, latent) 튜플을 반환한다.
             // 첫 원소를 무조건 쓰지 말고, 4D 텐서를 직접 찾는다.
             val output: Tensor = pickImageTensor(outValue)
@@ -95,6 +115,81 @@ class AgingModelHandler(context: Context, modelAsset: String = BuildConfig.AGING
             Log.e(TAG, "Aging inference failed", e)
             throw RuntimeException("Aging inference failed: ${e.message}", e)
         }
+    }
+
+    /**
+     * 단일 절대 나이값 추론. `forward(x, target_age)` 2-입력 모델 필수.
+     *
+     * 진행형(progressive) UI 처럼 한 장씩 결과를 받아 바로 표시하고 싶을 때 사용한다.
+     *
+     * @param aligned256 256x256 정렬된 얼굴
+     * @param targetAge 절대 나이값 [0, 100]
+     * @return 512x512 결과 Bitmap
+     * @throws IllegalStateException 모델이 target_age 입력을 받지 않는 경우
+     */
+    fun ageAt(aligned256: Bitmap, targetAge: Float): Bitmap {
+        check(acceptsTargetAge) {
+            "현재 모델은 target_age 입력을 받지 않습니다. " +
+                    "acceptsTargetAge=true 로 생성하고 sam_aging_multi.ptl 을 사용하세요."
+        }
+        require(aligned256.width == INPUT_SIZE && aligned256.height == INPUT_SIZE) {
+            "Input bitmap must be ${INPUT_SIZE}x${INPUT_SIZE}, got ${aligned256.width}x${aligned256.height}"
+        }
+        require(targetAge in 0f..100f) { "target_age must be in [0, 100], got $targetAge" }
+
+        val t0 = System.currentTimeMillis()
+        val input: Tensor = bitmapToTensor(aligned256)
+        val ageTensor = Tensor.fromBlob(floatArrayOf(targetAge), longArrayOf(1))
+        val outValue = module.forward(IValue.from(input), IValue.from(ageTensor))
+        val output = pickImageTensor(outValue)
+        val bmp = tensorToBitmap(output)
+        Log.d(TAG, "ageAt(age=$targetAge) ${System.currentTimeMillis() - t0}ms")
+        return bmp
+    }
+
+    /**
+     * 절대 나이값별 다중 생성. `forward(x, target_age)` 2-입력 모델 필수.
+     *
+     * 동일한 입력 얼굴을 [targetAges] 의 각 나이값으로 N번 추론해 N개의 결과를 만든다.
+     *
+     * @param aligned256 256x256 정렬된 얼굴
+     * @param targetAges 절대 나이값 배열. 각 값은 [0, 100] 범위.
+     * @return targetAges 와 같은 순서의 512x512 결과 리스트
+     * @throws IllegalStateException 모델이 target_age 입력을 받지 않는 경우
+     */
+    fun ageMulti(aligned256: Bitmap, targetAges: FloatArray): List<Bitmap> {
+        require(targetAges.isNotEmpty()) { "targetAges must not be empty" }
+        val totalStart = System.currentTimeMillis()
+        val results = ArrayList<Bitmap>(targetAges.size)
+        for ((idx, age) in targetAges.withIndex()) {
+            results.add(ageAt(aligned256, age))
+            Log.d(TAG, "ageMulti progress ${idx + 1}/${targetAges.size}")
+        }
+        val total = System.currentTimeMillis() - totalStart
+        Log.i(TAG, "ageMulti(${targetAges.size}장) total=${total}ms (${total / 1000.0f}s)")
+        return results
+    }
+
+    /**
+     * "현재 나이 + N년 후" 상대 변환. +5/+7/+10/+20년 그리드 UI 에 바로 사용.
+     *
+     * @param currentAge 사용자의 현재 나이 [0, 100]
+     * @param yearsAhead 더할 연수 배열(예: [5, 7, 10, 20])
+     * @return yearsAhead 와 같은 순서의 결과 리스트
+     */
+    fun ageWithOffsets(
+        aligned256: Bitmap,
+        currentAge: Float,
+        yearsAhead: IntArray,
+    ): List<Bitmap> {
+        require(currentAge in 0f..100f) { "currentAge must be in [0, 100], got $currentAge" }
+        require(yearsAhead.isNotEmpty()) { "yearsAhead must not be empty" }
+        val targets = FloatArray(yearsAhead.size) { i ->
+            (currentAge + yearsAhead[i]).coerceIn(0f, 100f)
+        }
+        Log.d(TAG, "ageWithOffsets currentAge=$currentAge years=${yearsAhead.toList()} " +
+                "→ targets=${targets.toList()}")
+        return ageMulti(aligned256, targets)
     }
 
     /**
@@ -265,6 +360,9 @@ class AgingModelHandler(context: Context, modelAsset: String = BuildConfig.AGING
 
     companion object {
         const val INPUT_SIZE = 256
+
+        /** 현재 나이를 모르는 [age] 폴백 호출에서 2-입력 모델에 넣을 기본 절대 target_age. */
+        private const val DEFAULT_TARGET_AGE = 30f
 
         private const val TAG = "AgingModel"
 

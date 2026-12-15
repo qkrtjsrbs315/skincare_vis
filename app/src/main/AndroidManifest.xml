@@ -45,6 +45,11 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".SkinOptionsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".CameraAnalysisActivity"
             android:exported="false" />
 

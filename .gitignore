@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Large ML model weights — exceed GitHub's 100MB file size limit
+*.ptl
+# Local backups
+/app/src.zip
+/app/src_v2/

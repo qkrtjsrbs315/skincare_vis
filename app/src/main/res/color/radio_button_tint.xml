@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 선택=진한 핑크, 미선택=진회색. 연분홍 배경에서도 라디오 동그라미가 또렷하게 보이도록 고대비. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/primary_dark" android:state_checked="true" />
+    <item android:color="#6B6B6B" />
+</selector>

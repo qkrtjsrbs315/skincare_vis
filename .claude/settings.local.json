@@ -35,7 +35,12 @@
       "PowerShell(.\\\\gradlew.bat :app:compileV1DebugKotlin --console=plain 2>&1 | Select-Object -Last 15)",
       "PowerShell(.\\\\gradlew.bat :app:compileV1DebugKotlin --console=plain 2>&1 | Select-Object -Last 12)",
       "WebSearch",
-      "Bash(./gradlew :app:compileV2DebugKotlin --offline -q)"
+      "Bash(./gradlew :app:compileV2DebugKotlin --offline -q)",
+      "PowerShell(.\\\\gradlew.bat :app:compileV1DebugKotlin --console=plain 2>&1 | Select-Object -Last 40)",
+      "PowerShell(.\\\\gradlew.bat :app:processV1DebugResources --console=plain 2>&1 | Select-Object -Last 25)",
+      "PowerShell(.\\\\gradlew.bat :app:processV1DebugResources --console=plain 2>&1 | Select-Object -Last 12)",
+      "PowerShell(.\\\\gradlew.bat :app:compileV1DebugKotlin :app:processV1DebugResources --console=plain 2>&1 | Select-Object -Last 20)",
+      "PowerShell(.\\\\gradlew.bat :app:compileV1DebugKotlin :app:processV1DebugResources --console=plain 2>&1 | Select-Object -Last 18)"
     ]
   }
 }

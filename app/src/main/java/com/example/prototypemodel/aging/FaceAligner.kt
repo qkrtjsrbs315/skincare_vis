@@ -94,6 +94,14 @@ object FaceAligner {
     // unsharp mask stops before the contour and produces no halo/shadow ring there.
     private const val SHARPEN_INTERIOR = 0.82f
 
+    // Highlight protection for [unsharpMask], to stop specular spots (oily T-zone, pore/eye
+    // catchlights) from being pushed past 255 into pure-white speckles ("white dots").
+    // - Above HIGHLIGHT_KNEE luminance the sharpening amount rolls off toward HIGHLIGHT_FLOOR.
+    // - OVERSHOOT_CAP bounds the per-channel detail boost so no single pixel can jump to white.
+    private const val HIGHLIGHT_KNEE = 205f
+    private const val HIGHLIGHT_FLOOR = 0.15f
+    private const val OVERSHOOT_CAP = 26f
+
     @Volatile
     private var landmarker: FaceLandmarker? = null
 
@@ -549,6 +557,28 @@ object FaceAligner {
     }
 
     /**
+     * Detects the largest face in [bitmap] and returns all 478 MediaPipe FaceMesh landmarks as
+     * pixel coordinates ([PointF]) in [bitmap]'s space, or null if no face is found. Used by the
+     * procedural skin features to build region masks (skin / cheek / T-zone). Runs MediaPipe
+     * synchronously — call off the UI thread.
+     */
+    fun detectLandmarksPx(context: Context, bitmap: Bitmap): List<PointF>? {
+        val lm = detectLargestFaceLandmarks(context, bitmap) ?: return null
+        val w = bitmap.width.toFloat()
+        val h = bitmap.height.toFloat()
+        return lm.map { PointF(it.x() * w, it.y() * h) }
+    }
+
+    /**
+     * Public Reinhard colour transfer: returns a copy of [target] whose tone (per-channel mean/std
+     * over the central face region) matches [reference]. Used to neutralize the SAM model's tone
+     * drift on the aged base before a colour skin feature is applied, so the feature's intended
+     * tint isn't later cancelled by paste-back colour matching.
+     */
+    fun toneMatch(target: Bitmap, reference: Bitmap, strength: Float = 0.85f): Bitmap =
+        matchColor(target, reference, 0.60f, strength)
+
+    /**
      * Detects the largest face and returns its bounding box in normalized [0,1] coordinates
      * (relative to [bitmap]), or null if no face is found. Light enough for a live capture guide
      * when run on a downscaled frame; reuses the shared landmarker. Call off the UI thread.
@@ -724,9 +754,17 @@ object FaceAligner {
 
         for (i in px.indices) {
             val a = if (weight != null) amount * weight[i] else amount
-            val nr = (r[i] + a * (r[i] - br[i])).roundToInt().coerceIn(0, 255)
-            val ng = (g[i] + a * (g[i] - bg[i])).roundToInt().coerceIn(0, 255)
-            val nb = (b[i] + a * (b[i] - bb[i])).roundToInt().coerceIn(0, 255)
+            // Roll the sharpening amount off on bright pixels so highlights aren't blown to white.
+            val lum = 0.299f * r[i] + 0.587f * g[i] + 0.114f * b[i]
+            val hi = ((lum - HIGHLIGHT_KNEE) / (255f - HIGHLIGHT_KNEE)).coerceIn(0f, 1f)
+            val aEff = a * (1f - hi * hi * (1f - HIGHLIGHT_FLOOR))
+            // Cap the per-channel detail boost so a lone bright speck can't spike to pure white.
+            val dr = (aEff * (r[i] - br[i])).coerceIn(-OVERSHOOT_CAP, OVERSHOOT_CAP)
+            val dg = (aEff * (g[i] - bg[i])).coerceIn(-OVERSHOOT_CAP, OVERSHOOT_CAP)
+            val db = (aEff * (b[i] - bb[i])).coerceIn(-OVERSHOOT_CAP, OVERSHOOT_CAP)
+            val nr = (r[i] + dr).roundToInt().coerceIn(0, 255)
+            val ng = (g[i] + dg).roundToInt().coerceIn(0, 255)
+            val nb = (b[i] + db).roundToInt().coerceIn(0, 255)
             px[i] = (px[i] and 0xFF000000.toInt()) or (nr shl 16) or (ng shl 8) or nb
         }
 

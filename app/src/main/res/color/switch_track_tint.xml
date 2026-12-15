@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 체크(다중)=진한 핑크, 해제(단일)=회색. 연분홍 배경에서도 토글이 또렷하게 보이도록 고대비. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/primary_dark" android:state_checked="true" />
+    <item android:color="#9E9E9E" />
+</selector>
